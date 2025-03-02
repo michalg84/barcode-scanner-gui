@@ -16,20 +16,22 @@
     </div>
     <div>type:{{ type }}:{{ value }}</div>
     <h1>Wiadomości z WebSocket:</h1>
-    <ul class="message-list">
-      <li
-        v-for="(message, index) in messages"
-        :key="index"
-        class="message-item"
-      >
-        <div>
-          <span class="message-scanned">Scanned: {{ message.scanned }}</span>
-          <span class="message-scanDateTime">
-            Scan DateTime: {{ message.scanDateTime }}
-          </span>
-        </div>
-      </li>
-    </ul>
+    <div class="message-section">
+      <ul class="message-list">
+        <li
+          v-for="(message, index) in messages"
+          :key="index"
+          class="message-item"
+        >
+          <div>
+            <span class="message-scanned">Scanned: {{ message.scanned }}</span>
+            <span class="message-scanDateTime">
+              Scan DateTime: {{ message.scanDateTime }}
+            </span>
+          </div>
+        </li>
+      </ul>
+    </div>
     <h1>Worker Statistics</h1>
     <div class="worker-section" v-for="(worker, index) in workers" :key="index">
       <h2 class="worker-name">{{ worker.name }}</h2>
