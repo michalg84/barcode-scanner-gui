@@ -1,56 +1,70 @@
 <template>
   <div id="app">
-    <div :class="[
-      'control-section',
-      {
-        'control-section-green': isScanning,
-        'control-section-red': !isScanning,
-      },
-    ]">
-      <button @click="toggleScanning">Skaner ON/OFF</button>
-    </div>
-    <div class="control-section">
-      <select v-model="type">
-        <option disabled value="">Wybierz typ</option>
-        <option>Zadanie</option>
-        <option>Pracownik</option>
-        <option>Inne</option>
-      </select>
-      <span>:</span>
-      <input type="text" v-model="value" placeholder="Wpisz wartość" />
-      <button @click="send">Wyślij</button>
-    </div>
-    <div>type:{{ type }}:{{ value }}</div>
-    <h1>Wiadomości z WebSocket:</h1>
-    <div class="message-section">
-      <ul class="message-list">
-        <li v-for="(message, index) in messages.slice(0, 5)" :key="index" class="message-item">
-          <div>
-            <span class="message-scanned">{{ message.scanned }}</span>
-            <span class="message-scanDateTime">
-              Start: {{ formatDate(message.scanDateTime) }}
-            </span>
-          </div>
-        </li>
-      </ul>
+    <div class="header">
+      <img src="./assets/logo.jpg" alt="Logo" class="logo" />
+      <div class="control-section">
+        <select v-model="type">
+          <option disabled value="">Wybierz typ</option>
+          <option>Zadanie</option>
+          <option>Pracownik</option>
+          <option>Inne</option>
+        </select>
+        <input type="text" v-model="value" placeholder="Wpisz wartość" />
+        <button @click="send">Wyślij</button>
+      </div>
+      <div class="message-section-header">
+        <h2>Logs</h2>
+        <ul class="message-list-header">
+          <li
+            v-for="(message, index) in messages.slice(0, 5)"
+            :key="index"
+            class="message-item-header"
+          >
+            <div>
+              <span class="message-scanned">{{ message.scanned }}</span>
+              <span class="message-scanDateTime">
+                Start: {{ formatDate(message.scanDateTime) }}
+              </span>
+            </div>
+          </li>
+        </ul>
+      </div>
+      <div
+        :class="[
+          'scanner-toggle',
+          {
+            'control-section-green': isScanning,
+            'control-section-red': !isScanning,
+          },
+        ]"
+      >
+        <button @click="toggleScanning">Skaner ON/OFF</button>
+        <div class="scanning-status">{{ isScanning ? 'ON' : 'OFF' }}</div>
+      </div>
     </div>
     <h1>Worker Statistics</h1>
-    <div class="worker-section" v-for="(worker, index) in workers" :key="index">
-      <h2 class="worker-name">{{ worker.name }}</h2>
-      <p class="worker-time">
-        Total Time: {{ worker.totalTimeMinutes }} minutes
-      </p>
-      <ul class="task-list">
-        <li v-for="(task, taskIndex) in worker.tasks" :key="taskIndex">
-          <div class="task-item">
-            <span class="task-name">{{ task.name }}</span>
-            <span class="task-time">{{ task.timeMinutes }} minutes</span>
-            <span class="task-percentage">
-              {{ task.percentageOfTotalWork }}%
-            </span>
-          </div>
-        </li>
-      </ul>
+    <div class="worker-statistics">
+      <div
+        class="worker-section"
+        v-for="(worker, index) in workers"
+        :key="index"
+      >
+        <h2 class="worker-name">{{ worker.name }}</h2>
+        <p class="worker-time">
+          Total Time: {{ worker.totalTimeMinutes }} minutes
+        </p>
+        <ul class="task-list">
+          <li v-for="(task, taskIndex) in worker.tasks" :key="taskIndex">
+            <div class="task-item">
+              <span class="task-name">{{ task.name }}</span>
+              <span class="task-time">{{ task.timeMinutes }} minutes</span>
+              <span class="task-percentage">
+                {{ task.percentageOfTotalWork }}%
+              </span>
+            </div>
+          </li>
+        </ul>
+      </div>
     </div>
   </div>
 </template>
@@ -123,13 +137,72 @@ export default defineComponent({
   color: #2c3e50;
 }
 
-.control-section {
-  margin: 20px 0;
+.header {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 20px;
   padding: 20px;
   border: 1px solid #ccc;
   border-radius: 8px;
+  background-color: #f0f8ff;
+  margin-bottom: 20px;
+}
+
+.logo {
+  width: 100px;
+  height: auto;
+}
+
+.control-section {
   display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
+}
+
+.control-section select,
+.control-section input,
+.control-section button {
+  margin: 10px 0;
+  padding: 10px;
+  border-radius: 5px;
+  border: 1px solid #ccc;
+}
+
+.message-section-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-height: 100px;
+  overflow-y: auto;
+  font-size: 0.8em;
+}
+
+.message-list-header {
+  list-style-type: none;
+  padding: 0;
+  margin: 0;
+}
+
+.message-item-header {
+  background-color: #f9f9f9;
+  padding: 5px;
+  border-radius: 5px;
+  margin-bottom: 5px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.message-scanned,
+.message-scanDateTime {
+  display: inline-block;
+  margin-right: 10px;
+}
+
+.scanner-toggle {
+  display: flex;
   align-items: center;
 }
 
@@ -141,13 +214,11 @@ export default defineComponent({
   background-color: #f8d7da;
 }
 
-.control-section select,
-.control-section input,
-.control-section button {
-  margin: 0 10px;
-  padding: 10px;
-  border-radius: 5px;
-  border: 1px solid #ccc;
+.scanning-status {
+  margin-left: 10px;
+  font-weight: bold;
+  color: #2c3e50;
+  padding: 5px;
 }
 
 .message-section {
@@ -160,34 +231,21 @@ export default defineComponent({
   overflow-y: auto;
 }
 
-.message-list {
-  list-style-type: none;
-  padding: 0;
-  margin: 0;
-}
-
-.message-item {
-  background-color: #f9f9f9;
-  padding: 10px;
-  border-radius: 5px;
-  margin-bottom: 10px;
+.worker-statistics {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.message-scanned,
-.message-scanDateTime {
-  display: inline-block;
-  margin-right: 10px;
+  flex-wrap: wrap;
+  gap: 20px;
+  justify-content: center;
 }
 
 .worker-section {
   border: 1px solid #ccc;
   padding: 20px;
-  margin: 20px 0;
   border-radius: 8px;
   background-color: #f0f8ff;
+  flex: 1 1 calc(50% - 40px);
+  /* Adjust width and gap */
+  box-sizing: border-box;
 }
 
 .worker-name {
@@ -209,7 +267,7 @@ export default defineComponent({
 }
 
 .task-list li {
-  margin-bottom: 10px;
+  margin-bottom: 1px;
 }
 
 .task-item {
