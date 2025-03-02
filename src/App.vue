@@ -1,9 +1,15 @@
 <template>
   <div id="app">
-    <div>
-      <button @click="toggleScanning">Toggle Scanning</button>
+    <div :class="[
+      'control-section',
+      {
+        'control-section-green': isScanning,
+        'control-section-red': !isScanning,
+      },
+    ]">
+      <button @click="toggleScanning">Skaner ON/OFF</button>
     </div>
-    <div>
+    <div class="control-section">
       <select v-model="type">
         <option disabled value="">Wybierz typ</option>
         <option>Zadanie</option>
@@ -18,15 +24,11 @@
     <h1>Wiadomości z WebSocket:</h1>
     <div class="message-section">
       <ul class="message-list">
-        <li
-          v-for="(message, index) in messages"
-          :key="index"
-          class="message-item"
-        >
+        <li v-for="(message, index) in messages.slice(0, 5)" :key="index" class="message-item">
           <div>
-            <span class="message-scanned">Scanned: {{ message.scanned }}</span>
+            <span class="message-scanned">{{ message.scanned }}</span>
             <span class="message-scanDateTime">
-              Scan DateTime: {{ message.scanDateTime }}
+              Start: {{ formatDate(message.scanDateTime) }}
             </span>
           </div>
         </li>
@@ -71,6 +73,7 @@ export default defineComponent({
       ],
       value: '',
       workers: [] as Worker[],
+      isScanning: true, // Start with green background
     };
   },
   methods: {
@@ -80,6 +83,7 @@ export default defineComponent({
       this.messages.push(message);
     },
     toggleScanning() {
+      this.isScanning = !this.isScanning;
       restCalls.toggleScanning();
     },
     send() {
@@ -92,6 +96,10 @@ export default defineComponent({
       restCalls.getWorkerStatistics().then((data: Worker[]) => {
         this.workers = data;
       });
+    },
+    formatDate(dateTime: string) {
+      const date = new Date(dateTime);
+      return date.toLocaleTimeString('en-US', { hour12: false });
     },
   },
   created() {
@@ -115,9 +123,47 @@ export default defineComponent({
   color: #2c3e50;
 }
 
+.control-section {
+  margin: 20px 0;
+  padding: 20px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.control-section-green {
+  background-color: #d4edda;
+}
+
+.control-section-red {
+  background-color: #f8d7da;
+}
+
+.control-section select,
+.control-section input,
+.control-section button {
+  margin: 0 10px;
+  padding: 10px;
+  border-radius: 5px;
+  border: 1px solid #ccc;
+}
+
+.message-section {
+  border: 1px solid #ccc;
+  padding: 20px;
+  margin: 20px 0;
+  border-radius: 8px;
+  background-color: #f0f8ff;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
 .message-list {
   list-style-type: none;
   padding: 0;
+  margin: 0;
 }
 
 .message-item {
@@ -125,12 +171,15 @@ export default defineComponent({
   padding: 10px;
   border-radius: 5px;
   margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .message-scanned,
 .message-scanDateTime {
-  display: block;
-  margin-bottom: 5px;
+  display: inline-block;
+  margin-right: 10px;
 }
 
 .worker-section {
