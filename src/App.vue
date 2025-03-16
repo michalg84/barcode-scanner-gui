@@ -1,69 +1,98 @@
 <template>
-  <div id="app">
-    <div class="header">
-      <img src="./assets/logo.jpg" alt="Logo" class="logo" />
-      <div class="control-section">
-        <select v-model="type">
-          <option disabled value="">Wybierz typ</option>
-          <option>Zadanie</option>
-          <option>Pracownik</option>
-          <option>Inne</option>
-        </select>
-        <input type="text" v-model="value" placeholder="Wpisz wartość" />
-        <button @click="send">Wyślij</button>
+  <div id="app" class="container-fluid">
+    <div class="row mb-2 g-0">
+      <div class="col-2 align-self-center p-3" id="logo">
+        <img src="./assets/logo.jpg" alt="Logo" class="img-fluid rounded-4" />
       </div>
-      <div class="message-section-header">
-        <h2>Logs</h2>
-        <ul class="message-list-header">
-          <li
-            v-for="(message, index) in messages.slice(0, 5)"
-            :key="index"
-            class="message-item-header"
-          >
-            <div>
-              <span class="message-scanned">{{ message.scanned }}</span>
-              <span class="message-scanDateTime">
-                Start: {{ formatDate(message.scanDateTime) }}
-              </span>
-            </div>
-          </li>
-        </ul>
-      </div>
-      <div
-        :class="[
-          'scanner-toggle',
-          {
-            'control-section-green': isScanning,
-            'control-section-red': !isScanning,
-          },
-        ]"
-      >
-        <button @click="toggleScanning">Skaner ON/OFF</button>
-        <div class="scanning-status">{{ isScanning ? 'ON' : 'OFF' }}</div>
+      <div class="col-8 align-self-center">place for messages</div>
+      <div class="col-2 align-self-center" id="scanning">
+        <div
+          class="rounded-3"
+          :class="['p-2', isScanning ? 'bg-success' : 'bg-danger']"
+        >
+          <button @click="toggleScanning" class="btn btn-primary">
+            Skaner ON/OFF
+          </button>
+          <h3 class="text-white d-flex justify-content-center m-1">
+            {{ isScanning ? 'ON' : 'OFF' }}
+          </h3>
+        </div>
       </div>
     </div>
-    <h1>Worker Statistics</h1>
-    <div class="worker-statistics">
+    <div>
+      <div class="row align-items-start">
+        <h2 class="col-4">Zeskanuj ręcznie</h2>
+        <h2 class="col-8">Skanowania:</h2>
+      </div>
+      <div class="row align-items-start mb-4">
+        <div class="col-4 toast-containter" id="manual-scan">
+          <div class="mb-3">
+            <select v-model="type" class="form-select">
+              <option disabled value="">Wybierz typ</option>
+              <option>Zadanie</option>
+              <option>Pracownik</option>
+              <option>Inne</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <input
+              type="text"
+              v-model="value"
+              placeholder="Wpisz wartość"
+              class="form-control"
+            />
+          </div>
+          <button @click="send" class="btn btn-primary">Skanuj ręcznie</button>
+        </div>
+        <div class="col-8" id="logs">
+          <ul class="list-group mb-2" v-if="messages.length">
+            <li
+              v-for="(message, index) in messages.slice(0, 5)"
+              :key="index"
+              class="list-group-item mb-2 row"
+            >
+              <div class="d-flex">
+                <div class="col-5">{{ message.scanned }}</div>
+                <div class="col-32">
+                  Start: {{ formatDate(message.scanDateTime) }}
+                </div>
+              </div>
+            </li>
+          </ul>
+          <div v-else class="alert alert-light mt-0 p-2">
+            Najpierw zeskanuj kod pracownika
+          </div>
+        </div>
+      </div>
+    </div>
+    <h2>Czas pracy</h2>
+    <div class="row" id="worker-statistics">
       <div
-        class="worker-section"
+        class="col-md-6 mb-4"
         v-for="(worker, index) in workers"
         :key="index"
       >
-        <h2 class="worker-name">{{ worker.name }}</h2>
-        <p class="worker-time">
-          Total Time: {{ worker.totalTimeMinutes }} minutes
-        </p>
-        <ul class="task-list">
-          <li v-for="(task, taskIndex) in worker.tasks" :key="taskIndex">
-            <div class="task-item">
-              <span class="task-name">{{ task.name }}</span>
-              <span class="task-time">{{ task.timeMinutes }} minutes</span>
-              <span class="task-percentage">
-                {{ task.percentageOfTotalWork }}%
-              </span>
-            </div>
-          </li>
-        </ul>
+        <div class="card">
+          <div class="card-body">
+            <h5 class="card-title">{{ worker.name }}</h5>
+            <p class="card-text">
+              Czas całkowity dzisiaj: {{ worker.totalTimeMinutes }} minut
+            </p>
+            <ul class="list-group list-group-flush">
+              <li
+                v-for="(task, taskIndex) in worker.tasks"
+                :key="taskIndex"
+                class="list-group-item"
+              >
+                <div class="d-flex justify-content-between">
+                  <div>{{ task.name }}</div>
+                  <div>{{ task.timeMinutes }} minutes</div>
+                  <div>{{ task.percentageOfTotalWork }}%</div>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -73,18 +102,13 @@
 import { defineComponent } from 'vue';
 import { connect, disconnect } from './services/WebSocketService';
 import restCalls from './services/RestCalls';
-import { Message, Task, Worker } from './types'; // Adjust the import path as necessary
+import { Message, Worker } from './types';
 
 export default defineComponent({
   data() {
     return {
       messages: [] as Message[],
       type: '',
-      options: [
-        { text: 'Zadanie', value: 'Zadanie' },
-        { text: 'Pracownik', value: 'Pracownik' },
-        { text: 'Inne', value: 'Inne' },
-      ],
       value: '',
       workers: [] as Worker[],
       isScanning: true, // Start with green background
@@ -128,167 +152,23 @@ export default defineComponent({
 });
 </script>
 
-<style>
+<style scoped>
 #app {
-  font-family: Avenir, Helvetica, Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-align: center;
-  color: #2c3e50;
+  background-color: azure;
 }
 
-.header {
-  display: grid;
-  grid-template-columns: auto 1fr auto auto;
-  align-items: center;
-  gap: 20px;
-  padding: 20px;
-  border: 1px solid #ccc;
-  border-radius: 8px;
-  background-color: #f0f8ff;
-  margin-bottom: 20px;
-}
-
-.logo {
-  width: 100px;
-  height: auto;
-}
-
-.control-section {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
-.control-section select,
-.control-section input,
-.control-section button {
-  margin: 10px 0;
-  padding: 10px;
-  border-radius: 5px;
-  border: 1px solid #ccc;
-}
-
-.message-section-header {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  max-height: 100px;
+#logs {
+  max-height: 250px;
   overflow-y: auto;
-  font-size: 0.8em;
 }
 
-.message-list-header {
-  list-style-type: none;
-  padding: 0;
-  margin: 0;
-}
-
-.message-item-header {
-  background-color: #f9f9f9;
-  padding: 5px;
-  border-radius: 5px;
-  margin-bottom: 5px;
+.list-group-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
-.message-scanned,
-.message-scanDateTime {
-  display: inline-block;
-  margin-right: 10px;
-}
-
-.scanner-toggle {
-  display: flex;
-  align-items: center;
-}
-
-.control-section-green {
-  background-color: #d4edda;
-}
-
-.control-section-red {
-  background-color: #f8d7da;
-}
-
-.scanning-status {
-  margin-left: 10px;
-  font-weight: bold;
-  color: #2c3e50;
-  padding: 5px;
-}
-
-.message-section {
-  border: 1px solid #ccc;
-  padding: 20px;
-  margin: 20px 0;
-  border-radius: 8px;
-  background-color: #f0f8ff;
-  max-height: 200px;
-  overflow-y: auto;
-}
-
-.worker-statistics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20px;
-  justify-content: center;
-}
-
-.worker-section {
-  border: 1px solid #ccc;
-  padding: 20px;
-  border-radius: 8px;
-  background-color: #f0f8ff;
-  flex: 1 1 calc(50% - 40px);
-  /* Adjust width and gap */
-  box-sizing: border-box;
-}
-
-.worker-name {
-  font-size: 24px;
-  font-weight: bold;
-  margin-bottom: 10px;
-  color: #2e8b57;
-}
-
-.worker-time {
-  font-size: 18px;
-  margin-bottom: 10px;
-  color: #4682b4;
-}
-
-.task-list {
-  list-style-type: none;
-  padding: 0;
-}
-
-.task-list li {
-  margin-bottom: 1px;
-}
-
-.task-item {
-  background-color: #e6e6fa;
-  padding: 10px;
-  border-radius: 5px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.task-name {
-  font-weight: bold;
-  color: #8a2be2;
-}
-
-.task-time {
-  color: #555;
-}
-
-.task-percentage {
-  color: #888;
+.alert {
+  margin-top: 10px;
 }
 </style>
