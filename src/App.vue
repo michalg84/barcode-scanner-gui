@@ -4,7 +4,19 @@
       <div class="col-2 align-self-center p-3" id="logo">
         <img src="./assets/logo.jpg" alt="Logo" class="img-fluid rounded-4" />
       </div>
-      <div class="col-8 align-self-center">place for messages</div>
+      <div class="col-8 align-self-center p-3">
+        <div
+          v-if="errorMessages.length"
+          class="alert alert-danger"
+          role="alert"
+        >
+          <ul>
+            <li v-for="(error, index) in errorMessages" :key="index">
+              {{ error }}
+            </li>
+          </ul>
+        </div>
+      </div>
       <div class="col-2 align-self-center" id="scanning">
         <div
           class="rounded-3"
@@ -42,18 +54,20 @@
               class="form-control"
             />
           </div>
-          <button @click="send" class="btn btn-primary">Skanuj ręcznie</button>
+          <button @click="addManualScan" class="btn btn-primary">
+            Skanuj ręcznie
+          </button>
         </div>
         <div class="col-8" id="logs">
-          <ul class="list-group mb-2" v-if="messages.length">
+          <ul class="list-group mb-2" v-if="scanLogs.length">
             <li
-              v-for="(message, index) in messages.slice(0, 5)"
+              v-for="(message, index) in scanLogs"
               :key="index"
               class="list-group-item mb-2 row"
             >
               <div class="d-flex">
-                <div class="col-5">{{ message.scanned }}</div>
-                <div class="col-32">
+                <div class="col-7">{{ message.scanned }}</div>
+                <div class="col-6">
                   Start: {{ formatDate(message.scanDateTime) }}
                 </div>
               </div>
@@ -76,18 +90,20 @@
           <div class="card-body">
             <h5 class="card-title">{{ worker.name }}</h5>
             <p class="card-text">
-              Czas całkowity dzisiaj: {{ worker.totalTimeMinutes }} minut
+              Czas całkowity dzisiaj:
+              {{ formatMinutesToHHmm(worker.totalTimeMinutes) }}
             </p>
             <ul class="list-group list-group-flush">
               <li
                 v-for="(task, taskIndex) in worker.tasks"
                 :key="taskIndex"
-                class="list-group-item"
+                class="list-group-item mb-2 row"
               >
-                <div class="d-flex justify-content-between">
-                  <div>{{ task.name }}</div>
-                  <div>{{ task.timeMinutes }} minutes</div>
-                  <div>{{ task.percentageOfTotalWork }}%</div>
+                <div class="d-flex">
+                  <div class="col-5">{{ task.name }}</div>
+                  <div class="col-6">
+                    {{ formatMinutesToHHmm(task.timeMinutes) }}
+                  </div>
                 </div>
               </li>
             </ul>
@@ -102,48 +118,104 @@
 import { defineComponent } from 'vue';
 import { connect, disconnect } from './services/WebSocketService';
 import restCalls from './services/RestCalls';
-import { Message, Worker } from './types';
+import { ScanLog, WorkerStat } from './types';
 
 export default defineComponent({
   data() {
     return {
-      messages: [] as Message[],
+      scanLogs: [] as ScanLog[],
       type: '',
       value: '',
-      workers: [] as Worker[],
+      workers: [] as WorkerStat[],
       isScanning: true, // Start with green background
+      errorMessages: [] as string[], // Add errorMessages to data
     };
   },
   methods: {
-    handleMessage(message: Message) {
-      // Przetwarzanie odebranego komunikatu
+    handleMessage(message: ScanLog) {
       console.log('Received message: ', message);
-      this.messages.push(message);
+      this.fetchScanLogs();
     },
     toggleScanning() {
       this.isScanning = !this.isScanning;
-      restCalls.toggleScanning();
-    },
-    send() {
-      restCalls.addEntity(this.type, this.value).then((response) => {
-        console.log('Manual scan response:', response);
-        this.messages.push(response);
+      restCalls.toggleScanning().catch((error) => {
+        this.addErrorMessage(
+          'Błąd włączania/wyłączania skanera: ' + error.response.data
+        );
       });
+    },
+    addManualScan() {
+      restCalls
+        .addManualScan(this.type, this.value)
+        .then((response) => {
+          console.log('Manual scan response:', response);
+          this.fetchScanLogs();
+          this.fetchWorkerStatistics();
+        })
+        .catch((error) => {
+          this.addErrorMessage(
+            'Błąd podczas skanowania ręcznego: ' + error.response.data
+          );
+        });
+    },
+    fetchScanLogs() {
+      restCalls
+        .getScanLogs()
+        .then((data: ScanLog[]) => {
+          this.scanLogs = data;
+        })
+        .catch((error) => {
+          this.addErrorMessage(
+            'Błąd podczas pobierania skanów: ' + error.response.data
+          );
+        });
     },
     fetchWorkerStatistics() {
-      restCalls.getWorkerStatistics().then((data: Worker[]) => {
-        this.workers = data;
-      });
+      restCalls
+        .getWorkerStatistics()
+        .then((data: WorkerStat[]) => {
+          this.workers = data;
+        })
+        .catch((error) => {
+          this.addErrorMessage(
+            'Błąd podczas pobierania statystyk pracownika: ' +
+              error.response.data
+          );
+        });
     },
-    formatDate(dateTime: string) {
-      const date = new Date(dateTime);
-      return date.toLocaleTimeString('en-US', { hour12: false });
+    formatDate(timeString: string) {
+      const [time] = timeString.split('.');
+      return time;
+    },
+    addErrorMessage(message: string) {
+      const currentTime = new Date().toLocaleTimeString('en-US', {
+        hour12: false,
+      });
+      this.errorMessages.push(`[${currentTime}] ${message}`);
+      setTimeout(() => {
+        this.errorMessages.shift();
+      }, 30000); // Remove the error message after 30 seconds
+    },
+    clearErrorMessages() {
+      this.errorMessages = [];
+    },
+    formatMinutesToHHmm(minutes: number): string {
+      const hours = Math.floor(minutes / 60);
+      const mins = minutes % 60;
+      return `${hours.toString().padStart(2, '0')} h : ${mins
+        .toString()
+        .padStart(2, '0')} m`;
     },
   },
   created() {
     console.log('App created');
     connect(this.handleMessage);
+    this.fetchScanLogs();
     this.fetchWorkerStatistics();
+    setInterval(() => {
+      this.fetchScanLogs();
+      this.fetchWorkerStatistics();
+    }, 60000); // Refresh every 60 seconds
   },
   beforeUnmount() {
     console.log('Before Unmount lifecycle hook');

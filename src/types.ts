@@ -1,6 +1,7 @@
-export interface Message {
+export interface ScanLog {
   scanned: string;
   scanDateTime: string;
+  id: number;
 }
 
 export interface Task {
@@ -9,7 +10,7 @@ export interface Task {
   percentageOfTotalWork: number;
 }
 
-export interface Worker {
+export interface WorkerStat {
   name: string;
   totalTimeMinutes: number;
   tasks: Task[];
