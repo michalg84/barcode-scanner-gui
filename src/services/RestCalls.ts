@@ -11,6 +11,15 @@ export default {
         throw error;
       });
   },
+  getScanningStatus(): Promise<any> {
+    return axios
+      .get('http://localhost:8081/api/scanning/toggle/status')
+      .then((response) => response.data)
+      .catch((error) => {
+        console.error('Błąd włączania/wyłączania skanera:', error);
+        throw error;
+      });
+  },
   addManualScan(type: string, value: string): Promise<any> {
     return axios
       .post('http://localhost:8081/api/scanning/manual', { type, value })

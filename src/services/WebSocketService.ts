@@ -10,7 +10,7 @@ export function connect(handleMessage: (message: any) => void) {
     reconnectDelay: 5000,
     onConnect: () => {
       console.log('WebSocket connection opened');
-      stompClient.subscribe('/topic/messages', (message: Message) => {
+      stompClient.subscribe('/topic/scans', (message: Message) => {
         const data = JSON.parse(message.body);
         console.log('WebSocket message received:', data);
         handleMessage(data);

@@ -43,20 +43,26 @@
               <option disabled value="">Wybierz typ</option>
               <option>Zadanie</option>
               <option>Pracownik</option>
-              <option>Inne</option>
             </select>
           </div>
           <div class="mb-3">
             <input
               type="text"
               v-model="value"
-              placeholder="Wpisz wartość"
+              placeholder="Zadanie / Imię pracownika"
               class="form-control"
             />
           </div>
-          <button @click="addManualScan" class="btn btn-primary">
+          <button @click="addManualScan" class="btn btn-primary mb-3">
             Skanuj ręcznie
           </button>
+          <div class="mb-3">
+            <textarea
+              class="form-control"
+              placeholder="Miejsce na skany skanerem"
+              id="hisScanPlace"
+            ></textarea>
+          </div>
         </div>
         <div class="col-8" id="logs">
           <ul class="list-group mb-2" v-if="scanLogs.length">
@@ -135,14 +141,31 @@ export default defineComponent({
     handleMessage(message: ScanLog) {
       console.log('Received message: ', message);
       this.fetchScanLogs();
+      this.fetchWorkerStatistics();
     },
     toggleScanning() {
-      this.isScanning = !this.isScanning;
-      restCalls.toggleScanning().catch((error) => {
-        this.addErrorMessage(
-          'Błąd włączania/wyłączania skanera: ' + error.response.data
-        );
-      });
+      restCalls
+        .toggleScanning()
+        .then((status) => {
+          this.isScanning = status;
+        })
+        .catch((error) => {
+          this.addErrorMessage(
+            'Błąd włączania/wyłączania skanera: ' + error.response.data
+          );
+        });
+    },
+    getScanningStatus() {
+      restCalls
+        .getScanningStatus()
+        .then((status) => {
+          this.isScanning = status;
+        })
+        .catch((error) => {
+          this.addErrorMessage(
+            'Błąd podczas skanowania ręcznego: ' + error.response.data
+          );
+        });
     },
     addManualScan() {
       restCalls
@@ -192,6 +215,7 @@ export default defineComponent({
         hour12: false,
       });
       this.errorMessages.push(`[${currentTime}] ${message}`);
+      console.warn('Error message added:', `[${currentTime}] ${message}`);
       setTimeout(() => {
         this.errorMessages.shift();
       }, 30000); // Remove the error message after 30 seconds
@@ -212,8 +236,8 @@ export default defineComponent({
     connect(this.handleMessage);
     this.fetchScanLogs();
     this.fetchWorkerStatistics();
+    this.getScanningStatus();
     setInterval(() => {
-      this.fetchScanLogs();
       this.fetchWorkerStatistics();
     }, 60000); // Refresh every 60 seconds
   },
