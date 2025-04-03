@@ -16,6 +16,9 @@
             </li>
           </ul>
         </div>
+        <div v-else class="digital-clock">
+          {{ currentTime }}
+        </div>
       </div>
       <div class="col-2 align-self-center" id="scanning">
         <div
@@ -73,8 +76,8 @@
             >
               <div class="d-flex">
                 <div class="col-7">{{ message.scanned }}</div>
-                <div class="col-6">
-                  Start: {{ formatDate(message.scanDateTime) }}
+                <div class="col-5">
+                  {{ formatDate(message.scanDateTime) }}
                 </div>
               </div>
             </li>
@@ -133,11 +136,26 @@ export default defineComponent({
       type: '',
       value: '',
       workers: [] as WorkerStat[],
-      isScanning: true, // Start with green background
-      errorMessages: [] as string[], // Add errorMessages to data
+      isScanning: true,
+      errorMessages: [] as string[],
+      currentTime: '',
     };
   },
   methods: {
+    updateTime() {
+      const now = new Date();
+      const options: Intl.DateTimeFormatOptions = {
+        weekday: 'short',
+        year: 'numeric',
+        month: 'numeric',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+      };
+      this.currentTime = now.toLocaleDateString('pl-PL', options);
+    },
     handleMessage(message: ScanLog) {
       console.log('Received message: ', message);
       this.fetchScanLogs();
@@ -206,6 +224,19 @@ export default defineComponent({
           );
         });
     },
+    synchronizeWithFullMinute() {
+      const now = new Date();
+      const millisecondsUntilNextMinute =
+        (60 - now.getSeconds()) * 1000 - now.getMilliseconds();
+
+      // Wait until the next full minute
+      setTimeout(() => {
+        this.fetchWorkerStatistics(); // Fetch immediately at the full minute
+        setInterval(() => {
+          this.fetchWorkerStatistics();
+        }, 60000); // Fetch every 60 seconds after that
+      }, millisecondsUntilNextMinute);
+    },
     formatDate(timeString: string) {
       const [time] = timeString.split('.');
       return time;
@@ -237,9 +268,13 @@ export default defineComponent({
     this.fetchScanLogs();
     this.fetchWorkerStatistics();
     this.getScanningStatus();
-    setInterval(() => {
-      this.fetchWorkerStatistics();
-    }, 60000); // Refresh every 60 seconds
+
+    // Initialize the clock
+    this.updateTime();
+    setInterval(this.updateTime, 1000); // Update the time every second
+
+    // Synchronize with the full minute
+    this.synchronizeWithFullMinute();
   },
   beforeUnmount() {
     console.log('Before Unmount lifecycle hook');
@@ -266,5 +301,12 @@ export default defineComponent({
 
 .alert {
   margin-top: 10px;
+}
+
+.digital-clock {
+  font-size: 4rem;
+  font-weight: bold;
+  text-align: center;
+  color: #333;
 }
 </style>

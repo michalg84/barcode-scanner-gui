@@ -1,10 +1,13 @@
 import axios from 'axios';
 import { ScanLog } from '@/types';
+import config from '@/config'; // Import the configuration file
+
+const baseUrl = config.websocketUrl; // Use the base URL from the config file
 
 export default {
   toggleScanning(): Promise<any> {
     return axios
-      .get('http://localhost:8081/api/scanning/toggle')
+      .get(`${baseUrl}/api/scanning/toggle`)
       .then((response) => response.data)
       .catch((error) => {
         console.error('Błąd włączania/wyłączania skanera:', error);
@@ -13,7 +16,7 @@ export default {
   },
   getScanningStatus(): Promise<any> {
     return axios
-      .get('http://localhost:8081/api/scanning/toggle/status')
+      .get(`${baseUrl}/api/scanning/toggle/status`)
       .then((response) => response.data)
       .catch((error) => {
         console.error('Błąd włączania/wyłączania skanera:', error);
@@ -22,7 +25,7 @@ export default {
   },
   addManualScan(type: string, value: string): Promise<any> {
     return axios
-      .post('http://localhost:8081/api/scanning/manual', { type, value })
+      .post(`${baseUrl}/api/scanning/manual`, { type, value })
       .then((response) => response.data)
       .catch((error) => {
         console.error('Błąd podczas skanowania ręcznego:', error);
@@ -41,7 +44,7 @@ export default {
     }[]
   > {
     return axios
-      .get('http://localhost:8081/api/scanning/statistics')
+      .get(`${baseUrl}/api/scanning/statistics`)
       .then((response) => response.data)
       .catch((error) => {
         console.error('Błąd podczas pobierania statystyk pracownika:', error);
@@ -50,7 +53,7 @@ export default {
   },
   getScanLogs(): Promise<ScanLog[]> {
     return axios
-      .get('http://localhost:8081/api/scanning/logs')
+      .get(`${baseUrl}/api/scanning/logs`)
       .then((response) => response.data)
       .catch((error) => {
         console.error('Błąd podczas pobierania scan-logów:', error);

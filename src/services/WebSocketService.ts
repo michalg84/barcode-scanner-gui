@@ -1,10 +1,11 @@
 import { Client, Message } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
+import config from '../config';
 
 let stompClient: Client;
 
 export function connect(handleMessage: (message: any) => void) {
-  const socket = new SockJS('http://localhost:8081/ws');
+  const socket = new SockJS(`${config.websocketUrl}/ws`);
   stompClient = new Client({
     webSocketFactory: () => socket,
     reconnectDelay: 5000,
