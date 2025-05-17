@@ -60,4 +60,13 @@ export default {
         throw error;
       });
   },
+  backendHealth(): Promise<any> {
+    return axios
+      .get(`${baseUrl}/api/backend/health`)
+      .then((response) => response.data)
+      .catch((error) => {
+        console.error('Aplikacja do skanowania nie działa:', error);
+        throw error;
+      });
+  },
 };

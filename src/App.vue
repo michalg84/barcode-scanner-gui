@@ -158,6 +158,7 @@ export default defineComponent({
     },
     handleMessage(message: ScanLog) {
       console.log('Received message: ', message);
+      this.backendStatus();
       this.fetchScanLogs();
       this.fetchWorkerStatistics();
     },
@@ -192,6 +193,7 @@ export default defineComponent({
           console.log('Manual scan response:', response);
           this.fetchScanLogs();
           this.fetchWorkerStatistics();
+          this.backendStatus();
         })
         .catch((error) => {
           this.addErrorMessage(
@@ -210,6 +212,13 @@ export default defineComponent({
             'Błąd podczas pobierania skanów: ' + error.response.data
           );
         });
+    },
+    backendStatus() {
+      restCalls.backendHealth().catch((error) => {
+        this.addErrorMessage(
+          'Aplikacja do skanowania nie działa. Zrestartuj aplikacje.'
+        );
+      });
     },
     fetchWorkerStatistics() {
       restCalls
@@ -268,12 +277,9 @@ export default defineComponent({
     this.fetchScanLogs();
     this.fetchWorkerStatistics();
     this.getScanningStatus();
-
-    // Initialize the clock
+    this.backendStatus();
     this.updateTime();
-    setInterval(this.updateTime, 1000); // Update the time every second
-
-    // Synchronize with the full minute
+    setInterval(this.updateTime, 1000);
     this.synchronizeWithFullMinute();
   },
   beforeUnmount() {

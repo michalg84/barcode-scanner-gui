@@ -2,10 +2,13 @@
   "name": "barcode-scanner-gui",
   "version": "0.1.0",
   "private": true,
+  "main": "background.js",
   "scripts": {
-    "serve": "vue-cli-service serve",
-    "build": "vue-cli-service build",
-    "test:unit": "vue-cli-service test:unit",
+    "serve": "vue-cli-service serve --port 8012",
+    "build:vue": "vue-cli-service build",
+    "build:electron": "electron-builder",
+    "start:electron": "electron .",
+    "build": "npm run build:vue && npm run build:electron",
     "lint": "vue-cli-service lint"
   },
   "dependencies": {
@@ -19,6 +22,7 @@
   },
   "devDependencies": {
     "@types/jest": "^27.0.1",
+    "@types/node": "^18.19.86",
     "@types/sockjs-client": "^1.5.4",
     "@types/stompjs": "^2.3.9",
     "@typescript-eslint/eslint-plugin": "^5.4.0",
@@ -32,11 +36,34 @@
     "@vue/eslint-config-typescript": "^9.1.0",
     "@vue/test-utils": "^2.0.0-0",
     "@vue/vue3-jest": "^27.0.0-alpha.1",
-    "eslint": "^7.32.0",
+    "electron": "^35.1.3",
+    "electron-builder": "^26.0.12",
+    "eslint": "^8.57.1",
     "eslint-config-prettier": "^8.3.0",
     "eslint-plugin-prettier": "^4.0.0",
     "eslint-plugin-vue": "^8.0.3",
+    "eslint-webpack-plugin": "^5.0.0",
     "prettier": "^2.4.1",
-    "typescript": "~4.5.5"
+    "typescript": "~4.9.5"
+  },
+  "build": {
+    "appId": "com.example.barcode-scanner-gui",
+    "productName": "Barcode Scanner GUI",
+    "directories": {
+      "output": "dist_electron"
+    },
+    "files": [
+      "dist/**/*",
+      "background.js"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "mac": {
+      "target": "dmg"
+    },
+    "linux": {
+      "target": "AppImage"
+    }
   }
 }
