@@ -28,6 +28,13 @@ jobs:
           npm install
           npm run build:azure
 
+      - name: Debug deployment
+        run: |
+          echo "Listing current directory:"
+          ls -la
+          echo "Contents of dist folder:"
+          ls -la dist
+
       - name: Zip artifact for deployment
         run: zip -r release.zip dist/*
 
