@@ -8,8 +8,10 @@
     "build:vue": "vue-cli-service build",
     "build:electron": "electron-builder",
     "start:electron": "electron .",
-    "build": "npm run build:vue && npm run build:electron",
-    "lint": "vue-cli-service lint"
+    "lint": "vue-cli-service lint",
+    "build:local": "npm run build:vue && npm run build:electron",
+    "build:azure": "npm run build:vue"
+
   },
   "dependencies": {
     "@stomp/stompjs": "^7.0.0",

@@ -26,8 +26,7 @@ jobs:
       - name: npm install, build, and test
         run: |
           npm install
-          npm run build:vue --if-present
-          # npm run test --if-present
+          npm run build:azure
 
       - name: Zip artifact for deployment
         run: zip release.zip ./* -r
@@ -71,4 +70,3 @@ jobs:
           app-name: 'barcode-scanner-ui'
           slot-name: 'Production'
           package: .
-          
