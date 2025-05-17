@@ -10,5 +10,5 @@ module.exports = defineConfig({
       preload: 'preload.js',
     },
   },
-  publicPath: '/',
+  publicPath: process.env.IS_ELECTRON ? './' : '/',
 });

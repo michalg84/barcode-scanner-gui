@@ -5,10 +5,7 @@
   "scripts": {
     "serve": "vue-cli-service serve --port 8012",
     "build:vue": "vue-cli-service build",
-    "build:electron": "electron-builder",
-    "start:electron": "electron .",
     "lint": "vue-cli-service lint",
-    "build:local": "npm run build:vue && npm run build:electron",
     "build:azure": "npm run build:vue"
   },
   "dependencies": {
