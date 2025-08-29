@@ -69,4 +69,10 @@ export default {
         throw error;
       });
   },
+  getReport(start: string, end: string) {
+    return axios.post(`${baseUrl}/api/scanning/report`, {
+      start,
+      end,
+    });
+  },
 };

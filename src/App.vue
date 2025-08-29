@@ -1,3 +1,6 @@
+///
+<reference path="./shims-bootstrap.d.ts" />
+
 <template>
   <div id="app" class="container-fluid">
     <div class="row mb-2 g-0">
@@ -20,17 +23,81 @@
           {{ currentTime }}
         </div>
       </div>
+      <!-- Scanning -->
       <div class="col-2 align-self-center" id="scanning">
         <div
           class="rounded-3"
           :class="['p-2', isScanning ? 'bg-success' : 'bg-danger']"
         >
-          <button @click="toggleScanning" class="btn btn-primary">
+          <button @click="toggleScanning" class="btn btn-primary w-100 mb-2">
             Skaner ON/OFF
           </button>
           <h3 class="text-white d-flex justify-content-center m-1">
             {{ isScanning ? 'ON' : 'OFF' }}
           </h3>
+        </div>
+        <!-- Report button pod polem skanera -->
+        <button
+          class="btn btn-outline-primary w-100 mt-3"
+          @click="openReportModal"
+        >
+          Raport
+        </button>
+      </div>
+    </div>
+    <!-- Modal -->
+    <div
+      class="modal fade"
+      id="reportModal"
+      tabindex="-1"
+      aria-labelledby="reportModalLabel"
+      aria-hidden="true"
+      ref="reportModal"
+    >
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="reportModalLabel">Generuj raport</h5>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+              @click="closeReportModal"
+            ></button>
+          </div>
+          <div class="modal-body">
+            <label>Od:</label>
+            <input
+              type="date"
+              v-model="reportStartDate"
+              class="form-control mb-2"
+              required
+            />
+            <label>Do:</label>
+            <input
+              type="date"
+              v-model="reportEndDate"
+              class="form-control"
+              required
+            />
+          </div>
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              @click="closeReportModal"
+            >
+              Zamknij
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary"
+              @click="generateReport"
+            >
+              Generuj raport
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -124,10 +191,11 @@
 </template>
 
 <script lang="ts">
-import { defineComponent } from 'vue';
+import { defineComponent, ref, onMounted } from 'vue';
 import { connect, disconnect } from './services/WebSocketService';
 import restCalls from './services/RestCalls';
 import { ScanLog, WorkerStat } from './types';
+import { Modal } from 'bootstrap';
 
 export default defineComponent({
   data() {
@@ -139,6 +207,8 @@ export default defineComponent({
       isScanning: true,
       errorMessages: [] as string[],
       currentTime: '',
+      reportStartDate: '',
+      reportEndDate: '',
     };
   },
   methods: {
@@ -269,6 +339,70 @@ export default defineComponent({
       return `${hours.toString().padStart(2, '0')} h : ${mins
         .toString()
         .padStart(2, '0')} m`;
+    },
+    openReportModal() {
+      let modal = Modal.getInstance(this.$refs.reportModal as HTMLElement);
+      if (!modal) {
+        modal = new Modal(this.$refs.reportModal as HTMLElement);
+      }
+      modal.show();
+    },
+    closeReportModal() {
+      const modal = Modal.getInstance(this.$refs.reportModal as HTMLElement);
+      if (modal) {
+        modal.hide();
+      }
+    },
+    generateReport() {
+      if (!this.reportStartDate || !this.reportEndDate) {
+        alert('Obie daty są wymagane.');
+        return;
+      }
+      if (this.reportEndDate < this.reportStartDate) {
+        alert('Data końcowa nie może być wcześniejsza niż początkowa.');
+        return;
+      }
+      const start = `${this.reportStartDate}T00:00:00`;
+      const end = `${this.reportEndDate}T23:59:59`;
+
+      restCalls
+        .getReport(start, end)
+        .then((response) => {
+          if (typeof response.data === 'string') {
+            this.addErrorMessage('Błąd generowania raportu: ' + response.data);
+            return;
+          }
+          const jsonString = JSON.stringify(response.data, null, 2);
+          const blob = new Blob([jsonString], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `raport_${start}_${end}.json`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+
+          this.closeReportModal();
+        })
+        .catch((error) => {
+          let msg = 'Błąd generowania raportu: ';
+          if (error.response && error.response.data) {
+            if (typeof error.response.data === 'string') {
+              msg += error.response.data;
+            } else if (error.response.data.message) {
+              msg += error.response.data.message;
+            } else {
+              msg += JSON.stringify(error.response.data);
+            }
+          } else if (error.message) {
+            msg += error.message;
+          } else {
+            msg += JSON.stringify(error);
+          }
+          this.addErrorMessage(msg);
+        });
     },
   },
   created() {
