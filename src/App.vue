@@ -176,9 +176,12 @@
                 class="list-group-item mb-2 row"
               >
                 <div class="d-flex">
-                  <div class="col-5">{{ task.name }}</div>
-                  <div class="col-6">
+                  <div class="col-6">{{ task.name }}</div>
+                  <div class="col-4">
                     {{ formatMinutesToHHmm(task.timeMinutes) }}
+                  </div>
+                  <div class="col-2">
+                    {{ task.percentageOfTotalWork.toFixed(1) }}%
                   </div>
                 </div>
               </li>
