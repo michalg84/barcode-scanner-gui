@@ -6,12 +6,12 @@ export interface ScanLog {
 
 export interface Task {
   name: string;
-  timeMinutes: number;
+  timeInMinutes: number;
   percentageOfTotalWork: number;
 }
 
 export interface WorkerStat {
   name: string;
-  totalTimeMinutes: number;
+  totalTimeInMinutes: number;
   tasks: Task[];
 }

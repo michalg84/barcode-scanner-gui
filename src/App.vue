@@ -167,7 +167,7 @@
             <h5 class="card-title">{{ worker.name }}</h5>
             <p class="card-text">
               Czas całkowity dzisiaj:
-              {{ formatMinutesToHHmm(worker.totalTimeMinutes) }}
+              {{ formatMinutesToHHmm(worker.totalTimeInMinutes) }}
             </p>
             <ul class="list-group list-group-flush">
               <li
@@ -178,7 +178,7 @@
                 <div class="d-flex">
                   <div class="col-6">{{ task.name }}</div>
                   <div class="col-4">
-                    {{ formatMinutesToHHmm(task.timeMinutes) }}
+                    {{ formatMinutesToHHmm(task.timeInMinutes) }}
                   </div>
                   <div class="col-2">
                     {{ task.percentageOfTotalWork.toFixed(1) }}%

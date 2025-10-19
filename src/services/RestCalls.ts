@@ -35,10 +35,10 @@ export default {
   getWorkerStatistics(): Promise<
     {
       name: string;
-      totalTimeMinutes: number;
+      totalTimeInMinutes: number;
       tasks: {
         name: string;
-        timeMinutes: number;
+        timeInMinutes: number;
         percentageOfTotalWork: number;
       }[];
     }[]
